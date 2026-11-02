@@ -9,7 +9,7 @@ const sel = computed<any>(() => projects.value.find((p) => p.slug === selected.v
 
 // ---- керування проєктами (додавання / видалення) ----
 const showAdd = ref(false)
-const form = reactive({ name: '', stack: '' })
+const form = reactive({ name: '' })
 const busy = ref(false)
 const err = ref('')
 
@@ -18,10 +18,10 @@ async function addProj() {
   if (!form.name.trim()) { err.value = t('manage.errName'); return }
   busy.value = true
   try {
-    const r: any = await $fetch('/api/projects', { method: 'POST', body: { name: form.name.trim(), stack: form.stack.trim() } })
+    const r: any = await $fetch('/api/projects', { method: 'POST', body: { name: form.name.trim() } })
     await refresh()
     selected.value = r.slug
-    form.name = ''; form.stack = ''; showAdd.value = false
+    form.name = ''; showAdd.value = false
   } catch (e: any) {
     err.value = e?.statusMessage === 'project with this slug already exists' ? t('manage.errDup') : t('manage.errAdd')
   } finally { busy.value = false }
@@ -87,7 +87,6 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
       <button class="mbtn" @click="showAdd = !showAdd">{{ showAdd ? t('manage.cancel') : t('manage.add') }}</button>
       <form v-if="showAdd" class="addf" @submit.prevent="addProj">
         <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
-        <input v-model="form.stack" :placeholder="t('manage.stack')" :disabled="busy" />
         <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
       </form>
       <span v-if="err && projects.length" class="merr">{{ err }}</span>
@@ -119,7 +118,6 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
       <button v-if="!showAdd" class="mbtn primary" @click="showAdd = true">{{ t('manage.add') }}</button>
       <form v-else class="addf" style="justify-content:center" @submit.prevent="addProj">
         <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
-        <input v-model="form.stack" :placeholder="t('manage.stack')" :disabled="busy" />
         <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
         <button type="button" class="mbtn" :disabled="busy" @click="showAdd = false">{{ t('manage.cancel') }}</button>
       </form>
