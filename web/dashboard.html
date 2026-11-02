@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASPM — Контроль безпеки вебзастосунків</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161d2e; --panel2:#1b2436; --line:#2a3550;
+    --txt:#e7ecf5; --muted:#8b97b2; --accent:#5b8cff; --accent2:#7c5cff;
+    --ok:#39d98a; --warn:#ffb020; --crit:#ff5c6c; --chip:#223052;
+    --radius:14px; --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#1a2440 0%,var(--bg) 55%);
+    color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:28px 32px 40px}
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff;box-shadow:0 6px 24px rgba(91,140,255,.35)}
+  .brand h1{font-size:19px;margin:0;letter-spacing:.2px}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+  .top .env{color:var(--muted);font-size:12.5px;display:flex;gap:18px;align-items:center}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;box-shadow:0 0 10px var(--ok)}
+  /* project cards */
+  .projects{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+  .pcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
+  .pcard.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 10px 30px rgba(91,140,255,.15)}
+  .pcard .pn{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+  .pcard .pt{font-weight:700;font-size:15px;margin-bottom:14px}
+  .ring{display:flex;align-items:center;gap:14px}
+  .ring svg{flex:none}
+  .ring .kv{font-size:26px;font-weight:800;line-height:1}
+  .ring .kl{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600}
+  .tag.red{background:rgba(255,92,108,.14);color:var(--crit)}
+  .tag.green{background:rgba(57,217,138,.14);color:var(--ok)}
+  .tag.amber{background:rgba(255,176,32,.14);color:var(--warn)}
+  /* grid */
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .panel h2{font-size:14px;margin:0 0 4px;letter-spacing:.3px}
+  .panel .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  /* checkpoints */
+  .cp{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .cp:last-child{border-bottom:none}
+  .cp .num{width:26px;height:26px;border-radius:8px;background:var(--chip);display:grid;place-items:center;font-size:12.5px;font-weight:700;color:var(--muted);flex:none}
+  .cp .mn{flex:1}
+  .cp .mn .t{font-size:13.5px;font-weight:600}
+  .cp .mn .d{font-size:11.5px;color:var(--muted);margin-top:1px}
+  .st{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800}
+  .st.pass{background:rgba(57,217,138,.16);color:var(--ok)}
+  .st.fail{background:rgba(255,92,108,.16);color:var(--crit)}
+  .st.none{background:var(--chip);color:var(--muted)}
+  .mode{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px;flex:none}
+  /* chain */
+  .chain{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .chain .ch-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .chain .ch-t{font-size:13.5px;font-weight:700}
+  .links{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+  .lk{font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;background:rgba(255,92,108,.14);color:var(--crit);border:1px solid rgba(255,92,108,.3)}
+  .expl{font-size:11.5px;color:var(--muted);line-height:1.5}
+  .expl b{color:var(--txt)}
+  /* findings */
+  .finds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+  .fc{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .fc .n{font-size:22px;font-weight:800}
+  .fc .l{font-size:11px;color:var(--muted);margin-top:2px}
+  .fc.crit .n{color:var(--crit)}
+  /* trend */
+  .trend{display:flex;align-items:flex-end;gap:26px;height:120px;padding:10px 6px 0}
+  .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:flex-end;height:100%}
+  .bar .col{width:54px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--accent),var(--accent2))}
+  .bar .col.zero{background:var(--chip)}
+  .bar .bl{font-size:11.5px;color:var(--muted)}
+  .bar .bv{font-size:13px;font-weight:700}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:16px;text-align:right}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div><h1>ASPM · Контроль безпеки вебзастосунків</h1>
+      <p>Інтегрований контроль командами розробки · методи та програмні засоби</p></div>
+    </div>
+    <div class="env"><span><span class="dot"></span>4 проєкти під контролем</span><span>Сканери: Semgrep · ZAP · npm audit · gitleaks</span></div>
+  </div>
+
+  <div class="projects">
+    <div class="pcard"><div class="pn">Проєкт А · Vue 2 e-commerce</div>
+      <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" fill="none" stroke="#2a3550" stroke-width="6"/><circle cx="28" cy="28" r="22" fill="none" stroke="#ff5c6c" stroke-width="6" stroke-linecap="round" stroke-dasharray="2.8 138.2" transform="rotate(-90 28 28)"/></svg><div><div class="kv">0%</div><div class="kl">повнота K</div><div style="margin-top:7px"><span class="tag red">ланцюг critical</span></div></div></div></div>
+    <div class="pcard sel"><div class="pn">Проєкт Б · маркетплейс (JWT)</div>
+      <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" fill="none" stroke="#2a3550" stroke-width="6"/><circle cx="28" cy="28" r="22" fill="none" stroke="#ff5c6c" stroke-width="6" stroke-linecap="round" stroke-dasharray="2.8 138.2" transform="rotate(-90 28 28)"/></svg><div><div class="kv">0%</div><div class="kl">повнота K</div><div style="margin-top:7px"><span class="tag red">ланцюг critical</span></div></div></div></div>
+    <div class="pcard"><div class="pn">Проєкт В · Nuxt (ШІ)</div>
+      <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" fill="none" stroke="#2a3550" stroke-width="6"/><circle cx="28" cy="28" r="22" fill="none" stroke="#ffb020" stroke-width="6" stroke-linecap="round" stroke-dasharray="2.8 138.2" transform="rotate(-90 28 28)"/></svg><div><div class="kv">0%</div><div class="kl">повнота K</div><div style="margin-top:7px"><span class="tag amber">3 critical deps</span></div></div></div></div>
+    <div class="pcard"><div class="pn">Проєкт Б · після впровадження</div>
+      <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" fill="none" stroke="#2a3550" stroke-width="6"/><circle cx="28" cy="28" r="22" fill="none" stroke="#39d98a" stroke-width="6" stroke-linecap="round" stroke-dasharray="118.5 138.2" transform="rotate(-90 28 28)"/></svg><div><div class="kv">85.7%</div><div class="kl">повнота K</div><div style="margin-top:7px"><span class="tag green">6/7 точок</span></div></div></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>КОНТРОЛЬНІ ТОЧКИ</h2>
+      <div class="sub">Проєкт Б · після впровадження методики · K = 85.7%</div>
+      <div class="cp"><div class="num">1</div><div class="mn"><div class="t">Визначення рівня безпеки</div><div class="d">Обрано рівень ASVS · Тімлід</div></div><span class="mode">ручний</span><div class="st pass">✓</div></div>
+      <div class="cp"><div class="num">2</div><div class="mn"><div class="t">Моделювання загроз</div><div class="d">STRIDE, входи/сховища/доступи · Розробник</div></div><span class="mode">ручний</span><div class="st pass">✓</div></div>
+      <div class="cp"><div class="num">3</div><div class="mn"><div class="t">Безпечний код і правила ШІ</div><div class="d">SAST: немає небезпечного виведення</div></div><span class="mode">авто</span><div class="st pass">✓</div></div>
+      <div class="cp"><div class="num">4</div><div class="mn"><div class="t">Перевірка коду</div><div class="d">Пункти безпеки в шаблоні MR · Рев'юер</div></div><span class="mode">ручний</span><div class="st pass">✓</div></div>
+      <div class="cp"><div class="num">5</div><div class="mn"><div class="t">Бар'єри CI</div><div class="d">Секрети=0 · critical deps=0 · SAST-high=0</div></div><span class="mode">бар'єр</span><div class="st pass">✓</div></div>
+      <div class="cp"><div class="num">6</div><div class="mn"><div class="t">Реліз · DAST</div><div class="d">ZAP baseline; <b style="color:var(--crit)">CSP відсутня</b></div></div><span class="mode">авто</span><div class="st fail">✕</div></div>
+      <div class="cp"><div class="num">7</div><div class="mn"><div class="t">Моніторинг</div><div class="d">Щомісячний переcкан нових CVE</div></div><span class="mode">авто</span><div class="st pass">✓</div></div>
+    </div>
+
+    <div>
+      <div class="panel" style="margin-bottom:16px">
+        <h2>ВИЯВЛЕНІ ЛАНЦЮГИ ЕКСПЛУАТАЦІЇ</h2>
+        <div class="sub">Проєкт Б · зіставлення сигналів сканерів</div>
+        <div class="chain">
+          <div class="ch-h"><div class="ch-t">Stored XSS → викрадення токена → захоплення сесії</div><span class="tag red">REALIZABLE · critical</span></div>
+          <div class="links"><span class="lk">l₁</span><span class="lk">l₂ · v-html</span><span class="lk">l₃ · no CSP</span><span class="lk">l₄ · localStorage</span><span class="lk">l₅</span></div>
+          <div class="expl"><b>R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = істина.</b> Збіглися сигнали трьох інструментів (SAST: v-html + токен у сховищі; DAST: відсутня CSP). Підтверджено незалежним ручним пентестом.</div>
+        </div>
+        <div class="finds">
+          <div class="fc crit"><div class="n">65</div><div class="l">SCA · вразливі залежності</div></div>
+          <div class="fc"><div class="n">145</div><div class="l">SAST · сигнали</div></div>
+          <div class="fc crit"><div class="n">2</div><div class="l">секрети в git</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>ДИНАМІКА ПОВНОТИ КОНТРОЛЮ</h2>
+        <div class="sub">Проєкт Б · до / після впровадження методики</div>
+        <div class="trend">
+          <div class="bar"><div class="bv">0%</div><div class="col zero" style="height:3%"></div><div class="bl">До</div></div>
+          <div class="bar"><div class="bv">85.7%</div><div class="col" style="height:86%"></div><div class="bl">Після</div></div>
+          <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.35"></div><div class="bl">Ціль</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">ASPM · магістерська робота · дані експерименту OWASP Juice Shop та апробації на реальних проєктах</div>
+</body>
+</html>
