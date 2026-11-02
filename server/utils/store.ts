@@ -60,9 +60,24 @@ function blankStates() {
   return CP.map((c) => ({ ...c, weight: 1, implemented: false, passed: false }))
 }
 
-// slug з довільної назви: нижній регістр, лише [a-z0-9-].
+// Транслітерація кирилиці (укр/рос) у латиницю для читабельних slug.
+const TRANSLIT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z',
+  и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
+  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh',
+  щ: 'shch', ь: '', ю: 'iu', я: 'ia', ъ: '', ы: 'y', э: 'e', ё: 'e',
+}
+function translit(s: string): string {
+  return s.replace(/[а-яёєіїґъы]/gi, (ch) => {
+    const low = ch.toLowerCase()
+    const mapped = TRANSLIT[low] ?? ch
+    return ch === low ? mapped : mapped.charAt(0).toUpperCase() + mapped.slice(1)
+  })
+}
+
+// slug з довільної назви: транслітерація кирилиці, нижній регістр, лише [a-z0-9-].
 export function slugify(input: string): string {
-  return String(input).trim().toLowerCase()
+  return translit(String(input)).trim().toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || `project-${Date.now()}`
 }
 
