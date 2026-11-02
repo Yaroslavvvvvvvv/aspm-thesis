@@ -2,8 +2,6 @@ node_modules/
 .nuxt/
 .output/
 dist/
-*.sqlite
-*.sqlite-journal
-.env
-.env.*
-!.env.example
+*.db
+*.db-journal
+.env.local

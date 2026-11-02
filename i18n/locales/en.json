@@ -1,0 +1,37 @@
+{
+  "app": { "title": "ASPM · Web Application Security Control", "subtitle": "Integrated control by development teams · methods and software tools" },
+  "header": { "projects": "{n} projects under control", "scanners": "Scanners: Semgrep · ZAP · npm audit · gitleaks" },
+  "k": { "label": "completeness K", "of7": "{n}/7 points" },
+  "tag": { "chainCritical": "chain critical", "chainBroken": "chain broken", "critDeps": "{n} critical deps", "ok": "{n}/7 points" },
+  "proj": {
+    "a": { "name": "Project A", "stack": "Vue 2 · e-commerce" },
+    "b": { "name": "Project B", "stack": "marketplace · JWT" },
+    "c": { "name": "Project C", "stack": "Nuxt · AI" },
+    "bafter": { "name": "Project B · after adoption" }
+  },
+  "cp": {
+    "title": "CONTROL CHECKPOINTS",
+    "sub": "{name} · completeness K = {k}%",
+    "mode": { "manual": "manual", "auto": "auto", "gate": "barrier" },
+    "C1": { "t": "Security level definition", "d": "ASVS level selected · Team lead" },
+    "C2": { "t": "Threat modeling", "d": "STRIDE · inputs/storage/access · Developer" },
+    "C3": { "t": "Secure code & AI rules", "d": "SAST: no unsafe output" },
+    "C4": { "t": "Code review", "d": "Security items in MR template · Reviewer" },
+    "C5": { "t": "CI barriers", "d": "Secrets=0 · critical deps=0 · SAST-high=0" },
+    "C6": { "t": "Release · DAST", "d": "ZAP baseline; CSP policy" },
+    "C7": { "t": "Monitoring", "d": "Monthly rescan for new CVEs" }
+  },
+  "chain": {
+    "title": "DETECTED EXPLOITATION CHAINS",
+    "sub": "{name} · correlation of scanner signals",
+    "name": "Stored XSS → token theft → session takeover",
+    "realizable": "REALIZABLE · critical",
+    "broken": "BROKEN · moderate",
+    "explReal": "R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = true. Signals from three tools coincide. Confirmed by an independent manual pentest.",
+    "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken."
+  },
+  "finds": { "sca": "SCA · vulnerable dependencies", "sast": "SAST · signals", "secrets": "secrets in git" },
+  "trend": { "title": "CONTROL COMPLETENESS TREND", "sub": "{name} · before / after methodology adoption", "before": "Before", "after": "After", "target": "Target" },
+  "footer": "ASPM · master's thesis · data from the OWASP Juice Shop experiment and real-project evaluation",
+  "lang": "УК"
+}

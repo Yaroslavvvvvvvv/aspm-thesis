@@ -1,0 +1,125 @@
+<script setup lang="ts">
+const { t, toggle } = useLang()
+const { data } = await useFetch('/api/dashboard')
+
+const projects = computed<any[]>(() => (data.value as any[]) || [])
+const selected = ref('project-b')
+const sel = computed<any>(() => projects.value.find((p) => p.slug === selected.value) || projects.value[0])
+
+const R = 22
+const C = 2 * Math.PI * R
+function ringFill(k: number) { return (C * Math.max(k, 2)) / 100 }
+function ringColor(p: any) {
+  const k = p.completeness.K
+  if (p.chain.realizable) return 'var(--crit)'
+  if (k >= 70) return 'var(--ok)'
+  if (p.findings.critical > 0) return 'var(--warn)'
+  return 'var(--muted)'
+}
+function cardTag(p: any) {
+  if (p.chain.realizable) return { cls: 'red', txt: t('tag.chainCritical') }
+  if (p.findings.critical > 0) return { cls: 'amber', txt: t('tag.critDeps', { n: p.findings.critical }) }
+  return { cls: 'green', txt: t('tag.ok', { n: p.completeness.passed }) }
+}
+function cpStatus(s: any) {
+  if (!s.implemented) return 'none'
+  return s.passed ? 'pass' : 'fail'
+}
+const links = ['l1', 'l2', 'l3', 'l4', 'l5']
+const sub = ['₁', '₂', '₃', '₄', '₅']
+
+const before = computed(() => projects.value.find((p) => p.slug === 'project-b')?.completeness.K ?? 0)
+const after = computed(() => projects.value.find((p) => p.slug === 'project-b-after')?.completeness.K ?? 0)
+</script>
+
+<template>
+  <div class="wrap" v-if="sel">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div><h1>{{ t('app.title') }}</h1><p>{{ t('app.subtitle') }}</p></div>
+      </div>
+      <div class="righttop">
+        <div class="env">
+          <span><span class="dot"></span>{{ t('header.projects', { n: projects.length }) }}</span>
+          <span>{{ t('header.scanners') }}</span>
+        </div>
+        <button class="lang" @click="toggle">{{ t('lang') }}</button>
+      </div>
+    </div>
+
+    <div class="projects">
+      <div v-for="p in projects" :key="p.slug" class="pcard" :class="{ sel: p.slug === selected }" @click="selected = p.slug">
+        <div class="pn">{{ t(p.nameKey) }} · {{ t(p.stackKey) }}</div>
+        <div class="ring">
+          <svg width="56" height="56" viewBox="0 0 56 56">
+            <circle cx="28" cy="28" r="22" fill="none" stroke="#2a3550" stroke-width="6" />
+            <circle cx="28" cy="28" r="22" fill="none" :stroke="ringColor(p)" stroke-width="6" stroke-linecap="round"
+              :stroke-dasharray="`${ringFill(p.completeness.K)} ${C}`" transform="rotate(-90 28 28)" />
+          </svg>
+          <div>
+            <div class="kv">{{ p.completeness.K }}%</div>
+            <div class="kl">{{ t('k.label') }}</div>
+            <div style="margin-top:7px"><span class="tag" :class="cardTag(p).cls">{{ cardTag(p).txt }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>{{ t('cp.title') }}</h2>
+        <div class="sub">{{ t('cp.sub', { name: t(sel.nameKey), k: sel.completeness.K }) }}</div>
+        <div class="cp" v-for="s in sel.states" :key="s.code">
+          <div class="num">{{ s.ord }}</div>
+          <div class="mn">
+            <div class="t">{{ t('cp.' + s.code + '.t') }}</div>
+            <div class="d">{{ t('cp.' + s.code + '.d') }}</div>
+          </div>
+          <span class="mode">{{ t('cp.mode.' + s.mode) }}</span>
+          <div class="st" :class="cpStatus(s)">{{ cpStatus(s) === 'pass' ? '✓' : cpStatus(s) === 'fail' ? '✕' : '·' }}</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel" style="margin-bottom:16px">
+          <h2>{{ t('chain.title') }}</h2>
+          <div class="sub">{{ t('chain.sub', { name: t(sel.nameKey) }) }}</div>
+          <div class="chain">
+            <div class="ch-h">
+              <div class="ch-t">{{ t('chain.name') }}</div>
+              <span class="tag" :class="sel.chain.realizable ? 'red' : 'green'">
+                {{ sel.chain.realizable ? t('chain.realizable') : t('chain.broken') }}
+              </span>
+            </div>
+            <div class="links">
+              <span v-for="(l, i) in links" :key="l" class="lk" :class="sel.chain.linkStates[l].value ? 'on' : 'off'">
+                l{{ sub[i] }}
+              </span>
+            </div>
+            <div class="expl">
+              <b v-if="sel.chain.realizable">R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = {{ sel.chain.realizable }}.</b>
+              {{ sel.chain.realizable ? t('chain.explReal') : t('chain.explBroken') }}
+            </div>
+          </div>
+          <div class="finds">
+            <div class="fc crit"><div class="n">{{ sel.findings.sca }}</div><div class="l">{{ t('finds.sca') }}</div></div>
+            <div class="fc"><div class="n">{{ sel.findings.sast }}</div><div class="l">{{ t('finds.sast') }}</div></div>
+            <div class="fc crit"><div class="n">{{ sel.findings.secrets }}</div><div class="l">{{ t('finds.secrets') }}</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>{{ t('trend.title') }}</h2>
+          <div class="sub">{{ t('trend.sub', { name: t('proj.b.name') }) }}</div>
+          <div class="trend">
+            <div class="bar"><div class="bv">{{ before }}%</div><div class="col zero" :style="{ height: Math.max(before, 2) + '%' }"></div><div class="bl">{{ t('trend.before') }}</div></div>
+            <div class="bar"><div class="bv">{{ after }}%</div><div class="col" :style="{ height: after + '%' }"></div><div class="bl">{{ t('trend.after') }}</div></div>
+            <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.35"></div><div class="bl">{{ t('trend.target') }}</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="foot">{{ t('footer') }}</div>
+  </div>
+</template>

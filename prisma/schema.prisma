@@ -11,32 +11,29 @@ generator client {
 // Проєкт, що контролюється
 model Project {
   id        Int               @id @default(autoincrement())
-  name      String
   slug      String            @unique
-  repoUrl   String?
-  asvsLevel Int               @default(1) // рівень ASVS, обраний у точці 1
+  nameKey   String            // ключ i18n для назви
+  stackKey  String            // ключ i18n для стеку
+  asvsLevel Int               @default(1)
+  signalsJson String          @default("{}") // відомі сигнали-ланки (JSON) для аналізу ланцюгів
   createdAt DateTime          @default(now())
   states    CheckpointState[]
-  scans     Scan[]
   findings  Finding[]
   chains    ChainResult[]
 }
 
-// Контрольна точка методики (довідник: C1..C7)
+// Довідник контрольних точок методики (C1..C7)
 model Checkpoint {
-  id       Int               @id @default(autoincrement())
-  code     String            @unique // C1..C7
-  phase    String            // фаза ЖЦ
-  title    String
-  owner    String            // власник (роль)
-  dod      String            // критерій проходження
-  standard String?           // ASVS / WSTG / SSDF
-  mode     String            // "auto" | "manual"
-  weight   Float             @default(1)
-  states   CheckpointState[]
+  id      Int               @id @default(autoincrement())
+  code    String            @unique // C1..C7
+  ord     Int               // порядок
+  mode    String            // auto | manual | gate
+  standard String?          // ASVS | WSTG | SSDF
+  weight  Float             @default(1)
+  states  CheckpointState[]
 }
 
-// Стан контрольної точки для конкретного проєкту (індикатор x_i)
+// Стан контрольної точки для проєкту (індикатор x_i)
 model CheckpointState {
   id           Int        @id @default(autoincrement())
   project      Project    @relation(fields: [projectId], references: [id])
@@ -45,44 +42,27 @@ model CheckpointState {
   checkpointId Int
   implemented  Boolean    @default(false)
   passed       Boolean    @default(false)
-  updatedAt    DateTime   @updatedAt
 
   @@unique([projectId, checkpointId])
 }
 
-// Запуск сканера
-model Scan {
-  id        Int       @id @default(autoincrement())
-  project   Project   @relation(fields: [projectId], references: [id])
-  projectId Int
-  tool      String    // semgrep | zap | gitleaks | npm-audit
-  startedAt DateTime  @default(now())
-  summary   String?   // JSON-зведення
-  findings  Finding[]
-}
-
-// Окрема знахідка (з прив'язкою до сигналу-ланки)
+// Окрема знахідка (несе сигнал-ланку)
 model Finding {
-  id        Int      @id @default(autoincrement())
-  scan      Scan     @relation(fields: [scanId], references: [id])
-  scanId    Int
-  project   Project  @relation(fields: [projectId], references: [id])
+  id        Int     @id @default(autoincrement())
+  project   Project @relation(fields: [projectId], references: [id])
   projectId Int
-  category  String   // OWASP-категорія
-  severity  String   // critical | high | medium | low
-  signal    String?  // l1..l5 | dep | secret
-  file      String?
-  line      Int?
+  tool      String  // semgrep | zap | npm-audit | gitleaks
+  signal    String? // l1..l5 | dep | secret
+  severity  String  // critical | high | medium | low
+  count     Int     @default(1)
 }
 
-// Результат аналізу ланцюга експлуатації
+// Результат аналізу ланцюга (зберігається для історії; API перераховує наживо)
 model ChainResult {
-  id         Int      @id @default(autoincrement())
-  project    Project  @relation(fields: [projectId], references: [id])
+  id         Int     @id @default(autoincrement())
+  project    Project @relation(fields: [projectId], references: [id])
   projectId  Int
-  chainType  String   // ідентифікатор шаблону ланцюга
+  chainType  String
   realizable Boolean
-  links      String   // JSON станів ланок
   severity   String
-  createdAt  DateTime @default(now())
 }
