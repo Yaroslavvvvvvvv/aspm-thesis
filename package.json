@@ -8,11 +8,12 @@
     "dev": "nuxt dev",
     "build": "nuxt build",
     "preview": "nuxt preview",
-    "postinstall": "prisma generate",
+    "postinstall": "prisma generate || true",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.mjs",
     "setup": "prisma db push && node prisma/seed.mjs",
-    "demo": "node src/core/demo.mjs"
+    "demo": "node src/core/demo.mjs",
+    "scan": "node src/cli/scan.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",

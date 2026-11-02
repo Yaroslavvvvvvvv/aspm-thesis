@@ -1,0 +1,24 @@
+rules:
+  - id: aspm-unsafe-html-sink
+    languages: [typescript, javascript, vue]
+    severity: WARNING
+    message: "Небезпечне виведення HTML (ланка l2 ланцюга XSS)"
+    pattern-either:
+      - pattern: $EL.innerHTML = $X
+      - pattern: $EL.outerHTML = $X
+      - pattern: document.write(...)
+  - id: aspm-token-in-js-storage
+    languages: [typescript, javascript, vue]
+    severity: WARNING
+    message: "Токен у сховищі, доступному з JS (ланка l4)"
+    pattern-either:
+      - pattern: localStorage.setItem($K, ...)
+      - pattern: localStorage.getItem($K)
+      - pattern: sessionStorage.setItem($K, ...)
+  - id: aspm-eval-use
+    languages: [typescript, javascript, vue]
+    severity: ERROR
+    message: "Використання eval / Function (ін'єкція коду)"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)

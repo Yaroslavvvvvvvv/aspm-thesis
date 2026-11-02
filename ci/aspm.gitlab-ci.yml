@@ -7,28 +7,21 @@
 stages:
   - security
 
-aspm-gate:
+aspm-security:
   stage: security
-  image: node:22-alpine
+  image: node:22
   variables:
-    MAX_CRITICAL_DEPS: "0"   # критичні вразливості production-залежностей
-    MAX_SECRETS: "0"         # знайдені секрети
-    MAX_SAST_HIGH: "0"       # дефекти SAST високої критичності
+    ASPM_API: "$ASPM_API_URL"          # URL засобу (приймач результатів)
+    MAX_CRITICAL_DEPS: "0"
+    MAX_SECRETS: "0"
+    MAX_SAST_HIGH: "0"
   before_script:
-    - apk add --no-cache git
-    - npm i -g @aspm/cli || true
+    # сканери контрольних точок
+    - python3 -m pip install --quiet semgrep || true
+    - curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/scripts/install.sh | sh || true
   script:
-    # збір сигналів від сканерів і застосування quality gate;
-    # збірка падає, якщо перевищено будь-який поріг (точка 5 не пройдена)
-    - npx aspm scan --prod --format sarif --out aspm-report.json
-    - npx aspm gate --report aspm-report.json
-          --max-critical "$MAX_CRITICAL_DEPS"
-          --max-secrets "$MAX_SECRETS"
-          --max-sast-high "$MAX_SAST_HIGH"
-  artifacts:
-    when: always
-    paths:
-      - aspm-report.json
-    reports:
-      sast: aspm-report.json
+    # 1) прогнати сканери, нормалізувати й надіслати звіт у засіб (дашборд оновиться)
+    - node src/cli/scan.mjs --path . --slug "$CI_PROJECT_PATH_SLUG" --name "$CI_PROJECT_TITLE" --api "$ASPM_API"
+    # 2) quality gate: збірка падає, якщо перевищено пороги або виявлено реалізовний ланцюг
+    - node src/cli/gate.mjs --max-critical "$MAX_CRITICAL_DEPS" --max-secrets "$MAX_SECRETS" --max-sast-high "$MAX_SAST_HIGH"
   allow_failure: false   # обов'язковість: невдала перевірка блокує постачання

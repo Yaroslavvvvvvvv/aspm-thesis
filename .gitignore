@@ -6,5 +6,5 @@ dist/
 *.db-journal
 .env.local
 
-# IDE
-.idea/
+# runtime store
+.aspm/
