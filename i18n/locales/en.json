@@ -33,6 +33,8 @@
   "manage": {
     "add": "+ Add project", "cancel": "Cancel", "create": "Add",
     "name": "Project name", "stack": "Stack (optional)",
+    "nameHint": "Latin letters, digits, spaces and . _ -  (e.g. My.Shop)",
+    "nameRule": "Latin letters, digits, spaces and . _ - only; must start with a letter or digit",
     "del": "Delete project", "confirmTitle": "Confirm deletion",
     "confirmDel": "Remove project \"{name}\" from the dashboard? This action cannot be undone.", "confirmBtn": "Delete",
     "errName": "Enter a project name", "errDup": "A project with this identifier already exists",

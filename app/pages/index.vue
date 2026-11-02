@@ -13,17 +13,31 @@ const form = reactive({ name: '' })
 const busy = ref(false)
 const err = ref('')
 
+// Валідація назви: латиниця, цифри, пробіли та . _ - (як ім'я репозиторію).
+const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/
+const nameError = computed(() => {
+  const v = form.name.trim()
+  if (!v) return ''
+  return NAME_RE.test(v) ? '' : t('manage.nameRule')
+})
+const canAdd = computed(() => !!form.name.trim() && !nameError.value && !busy.value)
+
 async function addProj() {
   err.value = ''
-  if (!form.name.trim()) { err.value = t('manage.errName'); return }
+  const name = form.name.trim()
+  if (!name) { err.value = t('manage.errName'); return }
+  if (!NAME_RE.test(name)) { err.value = t('manage.nameRule'); return }
   busy.value = true
   try {
-    const r: any = await $fetch('/api/projects', { method: 'POST', body: { name: form.name.trim() } })
+    const r: any = await $fetch('/api/projects', { method: 'POST', body: { name } })
     await refresh()
     selected.value = r.slug
     form.name = ''; showAdd.value = false
   } catch (e: any) {
-    err.value = e?.statusMessage === 'project with this slug already exists' ? t('manage.errDup') : t('manage.errAdd')
+    const sm = e?.statusMessage || e?.data?.statusMessage
+    err.value = sm === 'project with this slug already exists' ? t('manage.errDup')
+      : sm === 'invalid name format' ? t('manage.nameRule')
+      : t('manage.errAdd')
   } finally { busy.value = false }
 }
 
@@ -86,8 +100,11 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
     <div class="manage" v-if="projects.length">
       <button class="mbtn" @click="showAdd = !showAdd">{{ showAdd ? t('manage.cancel') : t('manage.add') }}</button>
       <form v-if="showAdd" class="addf" @submit.prevent="addProj">
-        <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
-        <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
+        <div class="fcol">
+          <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" :class="{ bad: nameError }" />
+          <div class="hint" :class="{ merr: nameError }">{{ nameError || t('manage.nameHint') }}</div>
+        </div>
+        <button type="submit" class="mbtn primary" :disabled="!canAdd">{{ t('manage.create') }}</button>
       </form>
       <span v-if="err && projects.length" class="merr">{{ err }}</span>
     </div>
@@ -116,9 +133,12 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
       <div class="empty-t">{{ t('manage.emptyTitle') }}</div>
       <div class="empty-d">{{ t('manage.emptyDesc') }}</div>
       <button v-if="!showAdd" class="mbtn primary" @click="showAdd = true">{{ t('manage.add') }}</button>
-      <form v-else class="addf" style="justify-content:center" @submit.prevent="addProj">
-        <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
-        <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
+      <form v-else class="addf" style="justify-content:center;align-items:flex-start" @submit.prevent="addProj">
+        <div class="fcol" style="text-align:left">
+          <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" :class="{ bad: nameError }" />
+          <div class="hint" :class="{ merr: nameError }">{{ nameError || t('manage.nameHint') }}</div>
+        </div>
+        <button type="submit" class="mbtn primary" :disabled="!canAdd">{{ t('manage.create') }}</button>
         <button type="button" class="mbtn" :disabled="busy" @click="showAdd = false">{{ t('manage.cancel') }}</button>
       </form>
       <div v-if="err" class="merr" style="margin-top:12px">{{ err }}</div>
