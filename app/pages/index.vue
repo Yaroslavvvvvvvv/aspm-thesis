@@ -71,7 +71,7 @@ const after = computed(() => projects.value.find((p) => p.slug === 'project-b-af
 </script>
 
 <template>
-  <div class="wrap" v-if="sel">
+  <div class="wrap">
     <div class="top">
       <div class="brand">
         <div class="logo">A</div>
@@ -115,7 +115,14 @@ const after = computed(() => projects.value.find((p) => p.slug === 'project-b-af
       </div>
     </div>
 
-    <div class="grid">
+    <div v-if="!projects.length" class="empty">
+      <div class="empty-i">⊘</div>
+      <div class="empty-t">{{ t('manage.emptyTitle') }}</div>
+      <div class="empty-d">{{ t('manage.emptyDesc') }}</div>
+      <button class="mbtn primary" @click="showAdd = true">{{ t('manage.add') }}</button>
+    </div>
+
+    <div class="grid" v-if="sel">
       <div class="panel">
         <h2>{{ t('cp.title') }}</h2>
         <div class="sub">{{ t('cp.sub', { name: t(sel.nameKey), k: sel.completeness.K }) }}</div>

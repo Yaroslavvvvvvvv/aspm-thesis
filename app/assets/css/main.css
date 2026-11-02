@@ -93,3 +93,10 @@ body{background:radial-gradient(1200px 600px at 80% -10%,#1a2440 0%,var(--bg) 55
 .pcard:hover .del{opacity:1}
 .pcard .del:hover{border-color:var(--crit);color:var(--crit);background:rgba(255,92,108,.12)}
 .pcard .del:disabled{opacity:.3;cursor:default}
+
+/* ---- порожній стан (немає проєктів) ---- */
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);
+  padding:48px 24px;text-align:center;margin-top:4px}
+.empty-i{font-size:34px;color:var(--muted);opacity:.7;line-height:1}
+.empty-t{font-size:16px;font-weight:700;color:var(--txt);margin:14px 0 6px}
+.empty-d{font-size:13px;color:var(--muted);max-width:440px;margin:0 auto 18px;line-height:1.5}

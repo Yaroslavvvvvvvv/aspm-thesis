@@ -36,7 +36,8 @@
     "del": "Delete project", "confirmTitle": "Confirm deletion",
     "confirmDel": "Remove project \"{name}\" from the dashboard? This action cannot be undone.", "confirmBtn": "Delete",
     "errName": "Enter a project name", "errDup": "A project with this identifier already exists",
-    "errAdd": "Failed to add project", "errDel": "Failed to delete project"
+    "errAdd": "Failed to add project", "errDel": "Failed to delete project",
+    "emptyTitle": "No projects under control", "emptyDesc": "Add your first project, then run a scan — the tool will compute completeness K and exploitation chains."
   },
   "finds": { "sca": "SCA · vulnerable dependencies", "sast": "SAST · signals", "secrets": "secrets in git" },
   "trend": { "title": "CONTROL COMPLETENESS TREND", "sub": "{name} · before / after methodology adoption", "before": "Before", "after": "After", "target": "Target" },
