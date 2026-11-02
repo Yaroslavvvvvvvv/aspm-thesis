@@ -27,7 +27,7 @@
     "name": "Stored XSS → token theft → session takeover",
     "realizable": "REALIZABLE · critical",
     "broken": "BROKEN · moderate",
-    "explReal": "R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = true. Signals from three tools coincide. Confirmed by an independent manual pentest.",
+    "explReal": "R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = true. Signals from several tools coincide — the chain is realizable; breaking at least one link is required.",
     "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken."
   },
   "manage": {
@@ -40,7 +40,7 @@
     "emptyTitle": "No projects under control", "emptyDesc": "Add your first project, then run a scan — the tool will compute completeness K and exploitation chains."
   },
   "finds": { "sca": "SCA · vulnerable dependencies", "sast": "SAST · signals", "secrets": "secrets in git" },
-  "trend": { "title": "CONTROL COMPLETENESS TREND", "sub": "{name} · before / after methodology adoption", "before": "Before", "after": "After", "target": "Target" },
-  "footer": "ASPM · master's thesis · data from the OWASP Juice Shop experiment and real-project evaluation",
+  "meter": { "title": "COMPLETENESS VS TARGET", "sub": "{name} · current completeness against threshold and target", "cur": "Current", "good": "Threshold", "target": "Target" },
+  "footer": "ASPM · master's thesis · integrated web application security control by development teams",
   "lang": "УК"
 }

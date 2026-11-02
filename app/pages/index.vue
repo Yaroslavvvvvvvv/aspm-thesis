@@ -65,9 +65,6 @@ function cpStatus(s: any) {
 }
 const links = ['l1', 'l2', 'l3', 'l4', 'l5']
 const sub = ['₁', '₂', '₃', '₄', '₅']
-
-const before = computed(() => projects.value.find((p) => p.slug === 'project-b')?.completeness.K ?? 0)
-const after = computed(() => projects.value.find((p) => p.slug === 'project-b-after')?.completeness.K ?? 0)
 </script>
 
 <template>
@@ -166,12 +163,12 @@ const after = computed(() => projects.value.find((p) => p.slug === 'project-b-af
         </div>
 
         <div class="panel">
-          <h2>{{ t('trend.title') }}</h2>
-          <div class="sub">{{ t('trend.sub', { name: t('proj.b.name') }) }}</div>
+          <h2>{{ t('meter.title') }}</h2>
+          <div class="sub">{{ t('meter.sub', { name: t(sel.nameKey) }) }}</div>
           <div class="trend">
-            <div class="bar"><div class="bv">{{ before }}%</div><div class="col zero" :style="{ height: Math.max(before, 2) + '%' }"></div><div class="bl">{{ t('trend.before') }}</div></div>
-            <div class="bar"><div class="bv">{{ after }}%</div><div class="col" :style="{ height: after + '%' }"></div><div class="bl">{{ t('trend.after') }}</div></div>
-            <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.35"></div><div class="bl">{{ t('trend.target') }}</div></div>
+            <div class="bar"><div class="bv">{{ sel.completeness.K }}%</div><div class="col" :class="{ zero: sel.completeness.K < 70 }" :style="{ height: Math.max(sel.completeness.K, 2) + '%' }"></div><div class="bl">{{ t('meter.cur') }}</div></div>
+            <div class="bar"><div class="bv">70%</div><div class="col" :style="{ height: '70%', opacity: .5 }"></div><div class="bl">{{ t('meter.good') }}</div></div>
+            <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.35"></div><div class="bl">{{ t('meter.target') }}</div></div>
           </div>
         </div>
       </div>

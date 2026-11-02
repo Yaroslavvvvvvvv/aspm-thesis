@@ -2,7 +2,6 @@
 // Приймач результатів сканування пише сюди, дашборд читає звідси.
 // Не потребує СУБД — працює однаково в будь-якому середовищі.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
-import { DEMO_PROJECTS } from './demo'
 
 const DIR = '.aspm'
 const FILE = `${DIR}/store.json`
@@ -22,8 +21,8 @@ function load(): ProjectRecord[] {
   try {
     if (existsSync(FILE)) return JSON.parse(readFileSync(FILE, 'utf8'))
   } catch { /* ignore */ }
-  // первинне наповнення демо-набором
-  return JSON.parse(JSON.stringify(DEMO_PROJECTS))
+  // порожнє сховище: засіб працює лише з реальними результатами сканування
+  return []
 }
 
 function save(data: ProjectRecord[]) {
