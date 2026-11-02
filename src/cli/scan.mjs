@@ -84,6 +84,39 @@ if (has('gitleaks')) {
   log.push(`gitleaks: secrets=${secrets}`)
 } else log.push('gitleaks: не встановлено — пропущено (brew install gitleaks)')
 
+// ---- DAST: OWASP ZAP baseline (або перевірка заголовків) ----
+// потрібен --url (запущений застосунок). Дає сигнал l3 (відсутність CSP).
+let dastRan = false, cspOk = false
+if (args.url) {
+  let zapDone = false
+  if (has('docker')) {
+    try {
+      sh('mkdir -p /tmp/aspm-zap')
+      // zap-baseline повертає ненульовий код за наявності попереджень — це нормально
+      try {
+        sh(`docker run --rm -v /tmp/aspm-zap:/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy zap-baseline.py -t "${args.url}" -J report.json -I`, { timeout: 300000 })
+      } catch { /* alerts → exit!=0, ок */ }
+      const rep = JSON.parse(sh('cat /tmp/aspm-zap/report.json'))
+      const alerts = (rep.site || []).flatMap((s) => s.alerts || [])
+      const cspMissing = alerts.some((a) => /content security policy/i.test(a.name || ''))
+      cspOk = !cspMissing; dastRan = true; zapDone = true
+      if (cspMissing) { signals.no_csp = true; findings.push({ tool: 'zap', signal: 'l3', severity: 'medium', count: 1 }) }
+      else signals.no_csp = false
+      log.push(`zap baseline: CSP ${cspMissing ? 'відсутня' : 'є'}, alerts=${alerts.length}`)
+    } catch (e) { log.push('zap: не вдалося (Docker/образ) — пробую заголовки') }
+  }
+  if (!zapDone) {
+    try {
+      const h = sh(`curl -sSI --max-time 15 "${args.url}"`).toLowerCase()
+      const csp = /content-security-policy:/.test(h)
+      cspOk = csp; dastRan = true
+      if (!csp) { signals.no_csp = true; findings.push({ tool: 'headers', signal: 'l3', severity: 'medium', count: 1 }) }
+      else signals.no_csp = false
+      log.push(`перевірка заголовків: CSP ${csp ? 'є' : 'відсутня'}`)
+    } catch { log.push('dast: ціль недоступна — пропущено') }
+  }
+} else log.push('dast: --url не задано — l3 (CSP) лишається невідомим (консервативно)')
+
 // ---- деривація станів контрольних точок ----
 const sastHigh = findings.filter((f) => f.signal === 'l2' || f.signal === 'eval').reduce((a, f) => a + f.count, 0)
 const CP = [
@@ -92,7 +125,7 @@ const CP = [
   { code: 'C3', ord: 3, mode: 'auto', standard: 'WSTG', weight: 1, implemented: true, passed: !signals.unsafe_sink && sastHigh === 0 },
   { code: 'C4', ord: 4, mode: 'manual', standard: null, weight: 1, implemented: false, passed: false },
   { code: 'C5', ord: 5, mode: 'gate', standard: 'SSDF', weight: 1, implemented: true, passed: secrets === 0 && criticalDeps === 0 && sastHigh === 0 },
-  { code: 'C6', ord: 6, mode: 'auto', standard: 'WSTG', weight: 1, implemented: false, passed: false },
+  { code: 'C6', ord: 6, mode: 'auto', standard: 'WSTG', weight: 1, implemented: dastRan, passed: dastRan && cspOk },
   { code: 'C7', ord: 7, mode: 'auto', standard: null, weight: 1, implemented: true, passed: criticalDeps === 0 },
 ]
 

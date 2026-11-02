@@ -12,6 +12,7 @@ aspm-security:
   image: node:22
   variables:
     ASPM_API: "$ASPM_API_URL"          # URL засобу (приймач результатів)
+    ASPM_TARGET_URL: "$ASPM_TARGET_URL" # URL розгорнутого застосунку для DAST (контрольна точка 6); порожній → крок пропускається
     MAX_CRITICAL_DEPS: "0"
     MAX_SECRETS: "0"
     MAX_SAST_HIGH: "0"
@@ -20,8 +21,10 @@ aspm-security:
     - python3 -m pip install --quiet semgrep || true
     - curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/scripts/install.sh | sh || true
   script:
-    # 1) прогнати сканери, нормалізувати й надіслати звіт у засіб (дашборд оновиться)
-    - node src/cli/scan.mjs --path . --slug "$CI_PROJECT_PATH_SLUG" --name "$CI_PROJECT_TITLE" --api "$ASPM_API"
+    # 1) прогнати сканери (SAST/SCA/секрети + DAST, якщо задано ASPM_TARGET_URL),
+    #    нормалізувати й надіслати звіт у засіб (дашборд оновиться).
+    #    DAST: за наявності docker — OWASP ZAP baseline, інакше перевірка заголовків (CSP → l3).
+    - node src/cli/scan.mjs --path . --slug "$CI_PROJECT_PATH_SLUG" --name "$CI_PROJECT_TITLE" --api "$ASPM_API" ${ASPM_TARGET_URL:+--url "$ASPM_TARGET_URL"}
     # 2) quality gate: збірка падає, якщо перевищено пороги або виявлено реалізовний ланцюг
     - node src/cli/gate.mjs --max-critical "$MAX_CRITICAL_DEPS" --max-secrets "$MAX_SECRETS" --max-sast-high "$MAX_SAST_HIGH"
   allow_failure: false   # обов'язковість: невдала перевірка блокує постачання
