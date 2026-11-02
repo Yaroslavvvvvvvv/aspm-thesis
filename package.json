@@ -1,0 +1,25 @@
+{
+  "name": "aspm-thesis",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ASPM для команд розробки — засіб до магістерської роботи",
+  "scripts": {
+    "demo": "node src/core/demo.mjs",
+    "test": "node src/core/demo.mjs",
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "chart.js": "^4.4.6",
+    "nuxt": "^4.4.8",
+    "primevue": "^4.2.5",
+    "vue": "^3.5.41"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3"
+  }
+}
