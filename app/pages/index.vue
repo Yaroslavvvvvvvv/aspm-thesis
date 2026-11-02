@@ -83,14 +83,14 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
       </div>
     </div>
 
-    <div class="manage">
+    <div class="manage" v-if="projects.length">
       <button class="mbtn" @click="showAdd = !showAdd">{{ showAdd ? t('manage.cancel') : t('manage.add') }}</button>
       <form v-if="showAdd" class="addf" @submit.prevent="addProj">
         <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
         <input v-model="form.stack" :placeholder="t('manage.stack')" :disabled="busy" />
         <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
       </form>
-      <span v-if="err" class="merr">{{ err }}</span>
+      <span v-if="err && projects.length" class="merr">{{ err }}</span>
     </div>
 
     <div class="projects">
@@ -116,7 +116,14 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
       <div class="empty-i">⊘</div>
       <div class="empty-t">{{ t('manage.emptyTitle') }}</div>
       <div class="empty-d">{{ t('manage.emptyDesc') }}</div>
-      <button class="mbtn primary" @click="showAdd = true">{{ t('manage.add') }}</button>
+      <button v-if="!showAdd" class="mbtn primary" @click="showAdd = true">{{ t('manage.add') }}</button>
+      <form v-else class="addf" style="justify-content:center" @submit.prevent="addProj">
+        <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
+        <input v-model="form.stack" :placeholder="t('manage.stack')" :disabled="busy" />
+        <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
+        <button type="button" class="mbtn" :disabled="busy" @click="showAdd = false">{{ t('manage.cancel') }}</button>
+      </form>
+      <div v-if="err" class="merr" style="margin-top:12px">{{ err }}</div>
     </div>
 
     <div class="grid" v-if="sel">
