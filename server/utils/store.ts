@@ -46,3 +46,54 @@ export function upsertProject(report: ProjectRecord): ProjectRecord[] {
   save(data)
   return data
 }
+
+// Шаблон 7 контрольних точок для нового (ще не сканованого) проєкту.
+function blankStates() {
+  const CP = [
+    { code: 'C1', ord: 1, mode: 'manual', standard: 'ASVS' },
+    { code: 'C2', ord: 2, mode: 'manual', standard: null },
+    { code: 'C3', ord: 3, mode: 'auto', standard: 'WSTG' },
+    { code: 'C4', ord: 4, mode: 'manual', standard: null },
+    { code: 'C5', ord: 5, mode: 'gate', standard: 'SSDF' },
+    { code: 'C6', ord: 6, mode: 'auto', standard: 'WSTG' },
+    { code: 'C7', ord: 7, mode: 'auto', standard: null },
+  ]
+  return CP.map((c) => ({ ...c, weight: 1, implemented: false, passed: false }))
+}
+
+// slug з довільної назви: нижній регістр, лише [a-z0-9-].
+export function slugify(input: string): string {
+  return String(input).trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64) || `project-${Date.now()}`
+}
+
+// Ручне додавання проєкту (ще без сканування: усі точки невпроваджені,
+// сигнали порожні → ланцюг консервативно вважається реалізовним до першого скану).
+export function addProject(input: { slug?: string; name: string; stack?: string }): { data: ProjectRecord[]; slug: string } {
+  const data = load()
+  const slug = input.slug ? slugify(input.slug) : slugify(input.name)
+  if (data.some((p) => p.slug === slug)) {
+    const err: any = new Error('duplicate'); err.code = 'DUP'; throw err
+  }
+  data.push({
+    slug,
+    nameKey: input.name || slug,
+    stackKey: input.stack || '',
+    asvsLevel: 1,
+    signalsJson: '{}',
+    states: blankStates(),
+    findings: [],
+  })
+  save(data)
+  return { data, slug }
+}
+
+// Видалення проєкту за slug. Повертає true, якщо щось видалено.
+export function removeProject(slug: string): { data: ProjectRecord[]; removed: boolean } {
+  const data = load()
+  const i = data.findIndex((p) => p.slug === slug)
+  if (i < 0) return { data, removed: false }
+  data.splice(i, 1)
+  save(data)
+  return { data, removed: true }
+}

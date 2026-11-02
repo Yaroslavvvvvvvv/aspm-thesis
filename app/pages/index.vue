@@ -1,10 +1,40 @@
 <script setup lang="ts">
 const { t, toggle } = useLang()
-const { data } = await useFetch('/api/dashboard')
+const { data, refresh } = await useFetch('/api/dashboard')
 
 const projects = computed<any[]>(() => (data.value as any[]) || [])
 const selected = ref('project-b')
 const sel = computed<any>(() => projects.value.find((p) => p.slug === selected.value) || projects.value[0])
+
+// ---- керування проєктами (додавання / видалення) ----
+const showAdd = ref(false)
+const form = reactive({ name: '', stack: '' })
+const busy = ref(false)
+const err = ref('')
+
+async function addProj() {
+  err.value = ''
+  if (!form.name.trim()) { err.value = t('manage.errName'); return }
+  busy.value = true
+  try {
+    const r: any = await $fetch('/api/projects', { method: 'POST', body: { name: form.name.trim(), stack: form.stack.trim() } })
+    await refresh()
+    selected.value = r.slug
+    form.name = ''; form.stack = ''; showAdd.value = false
+  } catch (e: any) {
+    err.value = e?.statusMessage === 'project with this slug already exists' ? t('manage.errDup') : t('manage.errAdd')
+  } finally { busy.value = false }
+}
+
+async function delProj(p: any) {
+  if (!confirm(t('manage.confirmDel', { name: t(p.nameKey) }))) return
+  busy.value = true
+  try {
+    await $fetch(`/api/projects/${encodeURIComponent(p.slug)}`, { method: 'DELETE' })
+    await refresh()
+    if (selected.value === p.slug) selected.value = projects.value[0]?.slug || ''
+  } catch { err.value = t('manage.errDel') } finally { busy.value = false }
+}
 
 const R = 22
 const C = 2 * Math.PI * R
@@ -48,9 +78,20 @@ const after = computed(() => projects.value.find((p) => p.slug === 'project-b-af
       </div>
     </div>
 
+    <div class="manage">
+      <button class="mbtn" @click="showAdd = !showAdd">{{ showAdd ? t('manage.cancel') : t('manage.add') }}</button>
+      <form v-if="showAdd" class="addf" @submit.prevent="addProj">
+        <input v-model="form.name" :placeholder="t('manage.name')" :disabled="busy" />
+        <input v-model="form.stack" :placeholder="t('manage.stack')" :disabled="busy" />
+        <button type="submit" class="mbtn primary" :disabled="busy">{{ t('manage.create') }}</button>
+      </form>
+      <span v-if="err" class="merr">{{ err }}</span>
+    </div>
+
     <div class="projects">
       <div v-for="p in projects" :key="p.slug" class="pcard" :class="{ sel: p.slug === selected }" @click="selected = p.slug">
-        <div class="pn">{{ t(p.nameKey) }} · {{ t(p.stackKey) }}</div>
+        <button class="del" :title="t('manage.del')" :disabled="busy" @click.stop="delProj(p)">×</button>
+        <div class="pn">{{ t(p.nameKey) }}<template v-if="t(p.stackKey)"> · {{ t(p.stackKey) }}</template></div>
         <div class="ring">
           <svg width="56" height="56" viewBox="0 0 56 56">
             <circle cx="28" cy="28" r="22" fill="none" stroke="#2a3550" stroke-width="6" />

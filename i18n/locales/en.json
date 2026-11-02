@@ -30,6 +30,13 @@
     "explReal": "R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = true. Signals from three tools coincide. Confirmed by an independent manual pentest.",
     "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken."
   },
+  "manage": {
+    "add": "+ Add project", "cancel": "Cancel", "create": "Add",
+    "name": "Project name", "stack": "Stack (optional)",
+    "del": "Delete project", "confirmDel": "Remove project \"{name}\" from the dashboard?",
+    "errName": "Enter a project name", "errDup": "A project with this identifier already exists",
+    "errAdd": "Failed to add project", "errDel": "Failed to delete project"
+  },
   "finds": { "sca": "SCA · vulnerable dependencies", "sast": "SAST · signals", "secrets": "secrets in git" },
   "trend": { "title": "CONTROL COMPLETENESS TREND", "sub": "{name} · before / after methodology adoption", "before": "Before", "after": "After", "target": "Target" },
   "footer": "ASPM · master's thesis · data from the OWASP Juice Shop experiment and real-project evaluation",
