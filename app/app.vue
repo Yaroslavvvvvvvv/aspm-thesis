@@ -1,3 +1,4 @@
 <template>
   <NuxtPage />
+  <ConfirmDialog />
 </template>

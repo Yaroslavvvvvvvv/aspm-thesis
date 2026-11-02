@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t, toggle } = useLang()
+const { confirm } = useConfirm()
 const { data, refresh } = await useFetch('/api/dashboard')
 
 const projects = computed<any[]>(() => (data.value as any[]) || [])
@@ -27,7 +28,14 @@ async function addProj() {
 }
 
 async function delProj(p: any) {
-  if (!confirm(t('manage.confirmDel', { name: t(p.nameKey) }))) return
+  const ok = await confirm({
+    title: t('manage.confirmTitle'),
+    message: t('manage.confirmDel', { name: t(p.nameKey) }),
+    confirmText: t('manage.confirmBtn'),
+    cancelText: t('manage.cancel'),
+    danger: true,
+  })
+  if (!ok) return
   busy.value = true
   try {
     await $fetch(`/api/projects/${encodeURIComponent(p.slug)}`, { method: 'DELETE' })
