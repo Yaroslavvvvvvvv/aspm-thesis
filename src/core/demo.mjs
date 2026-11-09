@@ -17,7 +17,10 @@ const leaks = fromGitleaks(['OAuth secret', 'NovaPoshta key']);
 const signals = aggregateSignals([semgrep, zap, audit, leaks]);
 const chain = evaluateChain(STORED_XSS_TAKEOVER, signals);
 console.log('[Ланцюг]', chain.realizable ? 'РЕАЛІЗОВНИЙ' : 'розірваний', '| severity:', chain.severity);
-console.log('         ', chain.explanation);
+const linkInfo = Object.entries(chain.linkStates)
+  .map(([k, v]) => `${k}=${v.value ? 'активна' : 'розірвана'}${v.known ? '' : ' (припущено)'}`)
+  .join('  ');
+console.log('          ланки:', linkInfo);
 
 // 3. Повнота контролю: стан "до" і "після" впровадження методики
 const before = ['C1','C2','C3','C4','C5','C6','C7'].map((code) => ({ code, implemented: false, passed: false }));
