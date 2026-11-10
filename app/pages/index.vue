@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { t, toggle } = useLang()
+const { t, plural, toggle } = useLang()
 const { confirm } = useConfirm()
 const { data, refresh } = await useFetch('/api/dashboard')
 
@@ -90,7 +90,7 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
       </div>
       <div class="righttop">
         <div class="env">
-          <span><span class="dot"></span>{{ t('header.projects', { n: projects.length }) }}</span>
+          <span><span class="dot"></span>{{ plural('header.projects', projects.length) }}</span>
           <span>{{ t('header.scanners') }}</span>
         </div>
         <button class="lang" @click="toggle">{{ t('lang') }}</button>
