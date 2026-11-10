@@ -7,6 +7,15 @@ rules:
       - pattern: $EL.innerHTML = $X
       - pattern: $EL.outerHTML = $X
       - pattern: document.write(...)
+  - id: aspm-unsafe-html-sink-vue
+    languages: [generic]
+    severity: WARNING
+    message: "Директива v-html над нестатичним виразом (ланка l2 ланцюга XSS)"
+    paths:
+      include: ["*.vue", "*.html"]
+    patterns:
+      - pattern-regex: v-html\s*=\s*"[^"]*"
+      - pattern-not-regex: v-html\s*=\s*"\s*\$t\(
   - id: aspm-token-in-js-storage
     languages: [typescript, javascript, vue]
     severity: WARNING

@@ -80,7 +80,7 @@
     "name": "Stored XSS → token theft → session takeover",
     "realizable": "REALIZABLE · critical",
     "broken": "BROKEN · moderate",
-    "explReal": "R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = true. Signals from several tools coincide — the chain is realizable; breaking at least one link is required.",
+    "explReal": "Signals from several tools coincide — the chain is realizable; breaking at least one link is required.",
     "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken."
   },
   "manage": {
