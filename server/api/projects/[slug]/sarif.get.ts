@@ -41,17 +41,30 @@ export default defineEventHandler((event) => {
   let signals = {}
   try { signals = JSON.parse(p.signalsJson || '{}') } catch { /* ignore */ }
   const chain = evaluateChain(STORED_XSS_TAKEOVER, signals)
+  // Результат про ланцюг додається лише тоді, коли висновок є:
+  //  — проєкт ще не сканувався → результату немає (висновок «не оцінено»);
+  //  — l2, l3, l4 виміряно й ланцюг реалізовний → error;
+  //  — ланцюг реалізовний, але частину з l2, l3, l4 припущено → warning.
+  const measured = ['l2', 'l3', 'l4'].every((l) => chain.linkStates[l]?.known)
+  const status = !p.scannedAt ? 'unscanned' : !chain.realizable ? 'broken' : measured ? 'confirmed' : 'assumed'
+  const chainResults: any[] = []
+  if (status === 'confirmed' || status === 'assumed') {
+    chainResults.push({
+      ruleId: `aspm/chain/${chain.chain}`,
+      level: status === 'confirmed' ? 'error' : 'warning',
+      message: {
+        text: status === 'confirmed'
+          ? 'Ланцюг експлуатації реалізовний: R = l1 ∧ l2 ∧ l3 ∧ l4 ∧ l5 = істина'
+          : 'Ланцюг експлуатації реалізовний за припущенням: частину ланок не виміряно, їх значення припущено консервативно',
+      },
+      properties: { status, severity: status === 'confirmed' ? 'critical' : 'moderate', linkStates: chain.linkStates },
+    })
+  }
   runs.push({
     tool: { driver: { name: 'aspm', rules: [{ id: `aspm/chain/${chain.chain}`, shortDescription: { text: 'Ланцюг: stored XSS → викрадення токена → захоплення сесії' } }] } },
-    results: chain.realizable
-      ? [{
-          ruleId: `aspm/chain/${chain.chain}`,
-          level: 'error',
-          message: { text: 'Ланцюг експлуатації реалізовний: R = l1 ∧ l2 ∧ l3 ∧ l4 ∧ l5 = істина' },
-          properties: { severity: chain.severity, linkStates: chain.linkStates } as any,
-        }]
-      : [],
-  })
+    results: chainResults,
+    properties: { chainStatus: status, scannedAt: p.scannedAt ?? null },
+  } as any)
 
   setHeader(event, 'content-type', 'application/sarif+json; charset=utf-8')
   setHeader(event, 'content-disposition', `attachment; filename="${p.slug}.sarif"`)
