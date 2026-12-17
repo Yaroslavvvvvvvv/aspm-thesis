@@ -63,16 +63,20 @@ const C = 2 * Math.PI * R
 function ringFill(k: number) { return (C * Math.max(k, 2)) / 100 }
 function ringColor(p: any) {
   const k = p.completeness.K
-  if (p.chain.realizable) return 'var(--crit)'
+  if (p.chainStatus === 'confirmed') return 'var(--crit)'
+  if (p.chainStatus === 'assumed') return 'var(--warn)'
   if (k >= 70) return 'var(--ok)'
   if (p.findings.critical > 0) return 'var(--warn)'
   return 'var(--muted)'
 }
 function cardTag(p: any) {
-  if (p.chain.realizable) return { cls: 'red', txt: t('tag.chainCritical') }
+  if (p.chainStatus === 'unscanned') return { cls: 'gray', txt: t('tag.unscanned') }
+  if (p.chainStatus === 'confirmed') return { cls: 'red', txt: t('tag.chainCritical') }
+  if (p.chainStatus === 'assumed') return { cls: 'amber', txt: t('tag.chainAssumed') }
   if (p.findings.critical > 0) return { cls: 'amber', txt: t('tag.critDeps', { n: p.findings.critical }) }
   return { cls: 'green', txt: t('tag.ok', { n: p.completeness.passed }) }
 }
+const CHAIN_CLS: Record<string, string> = { unscanned: 'gray', broken: 'green', confirmed: 'red', assumed: 'amber' }
 function cpStatus(s: any) {
   if (!s.implemented) return 'none'
   return s.passed ? 'pass' : 'fail'
@@ -189,20 +193,21 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
           <div class="chain">
             <div class="ch-h">
               <div class="ch-t">{{ t('chain.name') }}</div>
-              <span class="tag" :class="sel.chain.realizable ? 'red' : 'green'">
-                {{ sel.chain.realizable ? t('chain.realizable') : t('chain.broken') }}
-              </span>
+              <span class="tag" :class="CHAIN_CLS[sel.chainStatus]">{{ t('chain.status.' + sel.chainStatus) }}</span>
             </div>
             <div class="links">
-              <span v-for="(l, i) in links" :key="l" class="lk" :class="[sel.chain.linkStates[l].value ? 'on' : 'off', { assumed: !sel.chain.linkStates[l].known }]">
+              <span v-for="(l, i) in links" :key="l" class="lk" :class="[sel.chainStatus === 'unscanned' ? 'unk' : sel.chain.linkStates[l].value ? 'on' : 'off', { assumed: !sel.chain.linkStates[l].known }]">
                 l{{ sub[i] }}
               </span>
             </div>
-            <div class="expl">
-              <b v-if="sel.chain.realizable">R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = {{ sel.chain.realizable }}.</b>
-              {{ sel.chain.realizable ? t('chain.explReal') : t('chain.explBroken') }}
-            </div>
-            <div class="expl" v-if="links.some((l) => !sel.chain.linkStates[l].known)" style="margin-top:6px">{{ t('chain.assumed') }}</div>
+            <div class="expl" v-if="sel.chainStatus === 'unscanned'">{{ t('chain.explUnscanned') }}</div>
+            <template v-else>
+              <div class="expl">
+                <b v-if="sel.chain.realizable">R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = {{ sel.chain.realizable }}.</b>
+                {{ t('chain.expl.' + sel.chainStatus) }}
+              </div>
+              <div class="expl" v-if="links.some((l) => !sel.chain.linkStates[l].known)" style="margin-top:6px">{{ t('chain.assumed') }}</div>
+            </template>
           </div>
           <div class="finds">
             <div class="fc crit"><div class="n">{{ sel.findings.sca }}</div><div class="l">{{ t('finds.sca') }}</div></div>
@@ -219,7 +224,7 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
           <div v-else class="trend">
             <div class="bar" v-for="(h, i) in hist" :key="i" :title="`${histDate(h.at)} · ${t('meter.' + h.source)} · ${h.passed}/${h.total}`">
               <div class="bv">{{ h.K }}%</div>
-              <div class="col" :class="{ zero: h.K < 70, risk: h.realizable }" :style="{ height: Math.max(h.K, 2) + '%' }"></div>
+              <div class="col" :class="{ zero: h.K < 70, risk: h.realizable && sel.chainStatus !== 'unscanned' }" :style="{ height: Math.max(h.K, 2) + '%' }"></div>
               <div class="bl">{{ histDate(h.at) }}</div>
             </div>
             <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.3"></div><div class="bl">{{ t('meter.target') }}</div></div>

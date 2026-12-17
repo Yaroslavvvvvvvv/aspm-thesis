@@ -14,6 +14,15 @@ export default defineEventHandler(() => {
     const completeness = computeCompleteness(states)
     const signals = JSON.parse(p.signalsJson || '{}')
     const chain = evaluateChain(STORED_XSS_TAKEOVER, signals)
+    // Статус висновку про ланцюг для подання:
+    //  unscanned — проєкт ще не сканувався, жодної ланки не виміряно;
+    //  broken    — принаймні одну ланку спростовано;
+    //  confirmed — ланцюг реалізовний, усі автоматично вимірювані ланки (l2, l3, l4) виміряно;
+    //  assumed   — ланцюг реалізовний, але частину з l2, l3, l4 припущено консервативно.
+    const measurable = ['l2', 'l3', 'l4']
+    const chainStatus = !p.scannedAt ? 'unscanned'
+      : !chain.realizable ? 'broken'
+      : measurable.every((l) => chain.linkStates[l]?.known) ? 'confirmed' : 'assumed'
     const sum = (pred: (f: (typeof p.findings)[number]) => boolean) =>
       p.findings.filter(pred).reduce((a, f) => a + f.count, 0)
     return {
@@ -25,6 +34,7 @@ export default defineEventHandler(() => {
       history: p.history || [],
       completeness,
       chain,
+      chainStatus,
       states,
       findings: {
         sca: sum((f) => f.signal === 'dep'),

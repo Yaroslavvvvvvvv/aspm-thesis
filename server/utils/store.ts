@@ -28,12 +28,13 @@ export type HistoryEntry = { at: string; source: 'scan' | 'manual'; K: number; p
 const HISTORY_LIMIT = 50
 
 // Знімок стану проєкту для історії: метрика повноти та реалізовність ланцюга.
+// До першого сканування висновку про ланцюг немає, тому realizable = false.
 function snapshot(rec: ProjectRecord, source: 'scan' | 'manual'): HistoryEntry {
   const c = computeCompleteness(rec.states)
   let signals = {}
   try { signals = JSON.parse(rec.signalsJson || '{}') } catch { /* ignore */ }
   const chain = evaluateChain(STORED_XSS_TAKEOVER, signals)
-  return { at: new Date().toISOString(), source, K: c.K, passed: c.passed, total: c.total, realizable: chain.realizable }
+  return { at: new Date().toISOString(), source, K: c.K, passed: c.passed, total: c.total, realizable: !!rec.scannedAt && chain.realizable }
 }
 
 function pushHistory(rec: ProjectRecord, source: 'scan' | 'manual') {

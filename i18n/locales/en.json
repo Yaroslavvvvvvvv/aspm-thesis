@@ -18,7 +18,9 @@
     "chainCritical": "chain critical",
     "chainBroken": "chain broken",
     "critDeps": "{n} critical deps",
-    "ok": "{n}/7 points"
+    "ok": "{n}/7 points",
+    "unscanned": "not assessed",
+    "chainAssumed": "chain · assumed"
   },
   "proj": {
     "a": {
@@ -86,7 +88,19 @@
     "explReal": "Signals from several tools coincide — the chain is realizable; breaking at least one link is required.",
     "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken.",
     "assumed": "Dashed: the link was not measured, its value is assumed conservatively.",
-    "sarif": "Export SARIF"
+    "sarif": "Export SARIF",
+    "status": {
+      "unscanned": "NOT ASSESSED · scan required",
+      "broken": "BROKEN · moderate",
+      "confirmed": "REALIZABLE · critical",
+      "assumed": "REALIZABLE · assumed"
+    },
+    "expl": {
+      "confirmed": "Signals from several tools coincide — the chain is realizable; breaking at least one link is required.",
+      "assumed": "Some links were not measured, so they are assumed active. Run the missing checks (e.g. a scan with --url for CSP) to confirm or refute the conclusion.",
+      "broken": "R = false: at least one link is refuted (a protection is in place), the chain is broken."
+    },
+    "explUnscanned": "The project has not been scanned yet: no link was measured, so there is no conclusion about the chain. Run a scan."
   },
   "manage": {
     "add": "+ Add project",

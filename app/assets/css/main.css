@@ -121,3 +121,7 @@ body{background:radial-gradient(1200px 600px at 80% -10%,#1a2440 0%,var(--bg) 55
 .trend .bar .bl{font-size:10px;white-space:nowrap}
 .trend .bar .bv{font-size:12px}
 .bar .col.risk{outline:1px solid rgba(255,92,108,.55)}
+
+/* ---- статус висновку про ланцюг ---- */
+.tag.gray{background:var(--chip);color:var(--muted)}
+.lk.unk{background:var(--chip);color:var(--muted);border-color:var(--line)}
