@@ -22,6 +22,7 @@ export default defineEventHandler(() => {
       stackKey: p.stackKey,
       asvsLevel: p.asvsLevel,
       scannedAt: p.scannedAt ?? null,
+      history: p.history || [],
       completeness,
       chain,
       states,

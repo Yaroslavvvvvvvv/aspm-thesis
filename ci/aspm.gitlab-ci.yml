@@ -11,12 +11,15 @@ aspm-security:
   stage: security
   image: node:22
   variables:
+    ASPM_TOOL_REPO: "$ASPM_TOOL_REPO_URL" # URL репозиторію засобу (звідси береться раннер і бар'єр)
     ASPM_API: "$ASPM_API_URL"          # URL засобу (приймач результатів)
     ASPM_TARGET_URL: "$ASPM_TARGET_URL" # URL розгорнутого застосунку для DAST (контрольна точка 6); порожній → крок пропускається
     MAX_CRITICAL_DEPS: "0"
     MAX_SECRETS: "0"
     MAX_SAST_HIGH: "0"
   before_script:
+    # сам засіб: раннер і бар'єр беруться з його репозиторію, а не з репозиторію проєкту
+    - git clone --depth 1 "$ASPM_TOOL_REPO" /opt/aspm
     # сканери контрольних точок
     - python3 -m pip install --quiet semgrep || true
     - curl -sSfL https://raw.githubusercontent.com/gitleaks/gitleaks/master/scripts/install.sh | sh || true
@@ -24,7 +27,7 @@ aspm-security:
     # 1) прогнати сканери (SAST/SCA/секрети + DAST, якщо задано ASPM_TARGET_URL),
     #    нормалізувати й надіслати звіт у засіб (дашборд оновиться).
     #    DAST: за наявності docker — OWASP ZAP baseline, інакше перевірка заголовків (CSP → l3).
-    - node src/cli/scan.mjs --path . --slug "$CI_PROJECT_PATH_SLUG" --name "$CI_PROJECT_TITLE" --api "$ASPM_API" ${ASPM_TARGET_URL:+--url "$ASPM_TARGET_URL"}
+    - node /opt/aspm/src/cli/scan.mjs --path . --slug "$CI_PROJECT_PATH_SLUG" --name "$CI_PROJECT_TITLE" --api "$ASPM_API" ${ASPM_TARGET_URL:+--url "$ASPM_TARGET_URL"}
     # 2) quality gate: збірка падає, якщо перевищено пороги або виявлено реалізовний ланцюг
-    - node src/cli/gate.mjs --max-critical "$MAX_CRITICAL_DEPS" --max-secrets "$MAX_SECRETS" --max-sast-high "$MAX_SAST_HIGH"
+    - node /opt/aspm/src/cli/gate.mjs --max-critical "$MAX_CRITICAL_DEPS" --max-secrets "$MAX_SECRETS" --max-sast-high "$MAX_SAST_HIGH"
   allow_failure: false   # обов'язковість: невдала перевірка блокує постачання

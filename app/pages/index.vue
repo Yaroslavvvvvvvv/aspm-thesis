@@ -77,6 +77,27 @@ function cpStatus(s: any) {
   if (!s.implemented) return 'none'
   return s.passed ? 'pass' : 'fail'
 }
+// ---- ручні контрольні точки: фіксація статусу відповідальним ----
+const NEXT: Record<string, string> = { none: 'pass', pass: 'fail', fail: 'none' }
+async function cycleCp(s: any) {
+  if (s.mode !== 'manual' || busy.value || !sel.value) return
+  err.value = ''
+  busy.value = true
+  try {
+    await $fetch(`/api/projects/${encodeURIComponent(sel.value.slug)}/checkpoint`, {
+      method: 'POST', body: { code: s.code, status: NEXT[cpStatus(s)] },
+    })
+    await refresh()
+  } catch { err.value = t('cp.errSet') } finally { busy.value = false }
+}
+
+// ---- історія метрики K (останні записи) ----
+const hist = computed<any[]>(() => (sel.value?.history || []).slice(-10))
+function histDate(at: string) {
+  const d = new Date(at)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
 const links = ['l1', 'l2', 'l3', 'l4', 'l5']
 const sub = ['₁', '₂', '₃', '₄', '₅']
 </script>
@@ -155,8 +176,10 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
             <div class="d">{{ t('cp.' + s.code + '.d') }}</div>
           </div>
           <span class="mode">{{ t('cp.mode.' + s.mode) }}</span>
-          <div class="st" :class="cpStatus(s)">{{ cpStatus(s) === 'pass' ? '✓' : cpStatus(s) === 'fail' ? '✕' : '·' }}</div>
+          <button v-if="s.mode === 'manual'" class="st stbtn" :class="cpStatus(s)" :title="t('cp.set')" :disabled="busy" @click="cycleCp(s)">{{ cpStatus(s) === 'pass' ? '✓' : cpStatus(s) === 'fail' ? '✕' : '·' }}</button>
+          <div v-else class="st" :class="cpStatus(s)">{{ cpStatus(s) === 'pass' ? '✓' : cpStatus(s) === 'fail' ? '✕' : '·' }}</div>
         </div>
+        <div class="hintline">{{ t('cp.manualHint') }}</div>
       </div>
 
       <div>
@@ -171,7 +194,7 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
               </span>
             </div>
             <div class="links">
-              <span v-for="(l, i) in links" :key="l" class="lk" :class="sel.chain.linkStates[l].value ? 'on' : 'off'">
+              <span v-for="(l, i) in links" :key="l" class="lk" :class="[sel.chain.linkStates[l].value ? 'on' : 'off', { assumed: !sel.chain.linkStates[l].known }]">
                 l{{ sub[i] }}
               </span>
             </div>
@@ -179,21 +202,27 @@ const sub = ['₁', '₂', '₃', '₄', '₅']
               <b v-if="sel.chain.realizable">R = l₁ ∧ l₂ ∧ l₃ ∧ l₄ ∧ l₅ = {{ sel.chain.realizable }}.</b>
               {{ sel.chain.realizable ? t('chain.explReal') : t('chain.explBroken') }}
             </div>
+            <div class="expl" v-if="links.some((l) => !sel.chain.linkStates[l].known)" style="margin-top:6px">{{ t('chain.assumed') }}</div>
           </div>
           <div class="finds">
             <div class="fc crit"><div class="n">{{ sel.findings.sca }}</div><div class="l">{{ t('finds.sca') }}</div></div>
             <div class="fc"><div class="n">{{ sel.findings.sast }}</div><div class="l">{{ t('finds.sast') }}</div></div>
             <div class="fc crit"><div class="n">{{ sel.findings.secrets }}</div><div class="l">{{ t('finds.secrets') }}</div></div>
           </div>
+          <div style="margin-top:12px"><a class="mbtn" :href="`/api/projects/${encodeURIComponent(sel.slug)}/sarif`" style="text-decoration:none;display:inline-block">{{ t('chain.sarif') }}</a></div>
         </div>
 
         <div class="panel">
           <h2>{{ t('meter.title') }}</h2>
           <div class="sub">{{ t('meter.sub', { name: t(sel.nameKey) }) }}</div>
-          <div class="trend">
-            <div class="bar"><div class="bv">{{ sel.completeness.K }}%</div><div class="col" :class="{ zero: sel.completeness.K < 70 }" :style="{ height: Math.max(sel.completeness.K, 2) + '%' }"></div><div class="bl">{{ t('meter.cur') }}</div></div>
-            <div class="bar"><div class="bv">70%</div><div class="col" :style="{ height: '70%', opacity: .5 }"></div><div class="bl">{{ t('meter.good') }}</div></div>
-            <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.35"></div><div class="bl">{{ t('meter.target') }}</div></div>
+          <div v-if="!hist.length" class="expl">{{ t('meter.empty') }}</div>
+          <div v-else class="trend">
+            <div class="bar" v-for="(h, i) in hist" :key="i" :title="`${histDate(h.at)} · ${t('meter.' + h.source)} · ${h.passed}/${h.total}`">
+              <div class="bv">{{ h.K }}%</div>
+              <div class="col" :class="{ zero: h.K < 70, risk: h.realizable }" :style="{ height: Math.max(h.K, 2) + '%' }"></div>
+              <div class="bl">{{ histDate(h.at) }}</div>
+            </div>
+            <div class="bar"><div class="bv">100%</div><div class="col" style="height:100%;opacity:.3"></div><div class="bl">{{ t('meter.target') }}</div></div>
           </div>
         </div>
       </div>

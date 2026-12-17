@@ -108,3 +108,16 @@ body{background:radial-gradient(1200px 600px at 80% -10%,#1a2440 0%,var(--bg) 55
 .addf .hint.merr{color:var(--crit)}
 .addf input.bad{border-color:var(--crit)}
 .addf input.bad:focus{border-color:var(--crit)}
+
+/* ---- ручні точки, припущені ланки, історія K ---- */
+.stbtn{border:1px solid var(--line);cursor:pointer;font-family:inherit;padding:0;width:24px;height:24px;transition:.15s}
+.stbtn:hover{border-color:var(--accent)}
+.stbtn:disabled{cursor:default;opacity:.6}
+.hintline{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.45}
+.lk.assumed{border-style:dashed;opacity:.75}
+.trend{gap:10px;height:140px;overflow-x:auto}
+.trend .bar{min-width:44px}
+.trend .bar .col{width:100%;max-width:54px}
+.trend .bar .bl{font-size:10px;white-space:nowrap}
+.trend .bar .bv{font-size:12px}
+.bar .col.risk{outline:1px solid rgba(255,92,108,.55)}

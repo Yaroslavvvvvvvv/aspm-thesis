@@ -72,7 +72,10 @@
     "C7": {
       "t": "Monitoring",
       "d": "Monthly rescan for new CVEs"
-    }
+    },
+    "manualHint": "Manual checkpoints: click the status to record it (not implemented → passed → failed).",
+    "set": "Change status",
+    "errSet": "Failed to change checkpoint status"
   },
   "chain": {
     "title": "DETECTED EXPLOITATION CHAINS",
@@ -81,7 +84,9 @@
     "realizable": "REALIZABLE · critical",
     "broken": "BROKEN · moderate",
     "explReal": "Signals from several tools coincide — the chain is realizable; breaking at least one link is required.",
-    "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken."
+    "explBroken": "R = false: at least one link is disproven (protection present), the chain is broken.",
+    "assumed": "Dashed: the link was not measured, its value is assumed conservatively.",
+    "sarif": "Export SARIF"
   },
   "manage": {
     "add": "+ Add project",
@@ -108,11 +113,14 @@
     "secrets": "secrets in git"
   },
   "meter": {
-    "title": "COMPLETENESS VS TARGET",
-    "sub": "{name} · current completeness against threshold and target",
+    "title": "COMPLETENESS K OVER TIME",
+    "sub": "{name} · K after each scan or manual checkpoint change",
     "cur": "Current",
     "good": "Threshold",
-    "target": "Target"
+    "target": "Target 100%",
+    "empty": "No history yet: it appears after the first scan.",
+    "scan": "scan",
+    "manual": "manual change"
   },
   "footer": "ASPM · master's thesis · integrated web application security control by development teams",
   "lang": "УК"

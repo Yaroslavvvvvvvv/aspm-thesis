@@ -2,6 +2,10 @@
 // Приймач результатів сканування пише сюди, дашборд читає звідси.
 // Не потребує СУБД — працює однаково в будь-якому середовищі.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+// @ts-ignore — ядро у вигляді ES-модулів без типів
+import { computeCompleteness } from '../core/completeness.mjs'
+// @ts-ignore
+import { STORED_XSS_TAKEOVER, evaluateChain } from '../core/chains.mjs'
 
 const DIR = '.aspm'
 const FILE = `${DIR}/store.json`
@@ -15,6 +19,25 @@ export type ProjectRecord = {
   states: { code: string; ord: number; mode: string; standard: string | null; weight: number; implemented: boolean; passed: boolean }[]
   findings: { tool?: string; signal: string | null; severity: string; count: number }[]
   scannedAt?: string
+  // історія станів: знімок метрики K після кожного сканування або зміни ручної точки
+  history?: HistoryEntry[]
+}
+
+export type HistoryEntry = { at: string; source: 'scan' | 'manual'; K: number; passed: number; total: number; realizable: boolean }
+
+const HISTORY_LIMIT = 50
+
+// Знімок стану проєкту для історії: метрика повноти та реалізовність ланцюга.
+function snapshot(rec: ProjectRecord, source: 'scan' | 'manual'): HistoryEntry {
+  const c = computeCompleteness(rec.states)
+  let signals = {}
+  try { signals = JSON.parse(rec.signalsJson || '{}') } catch { /* ignore */ }
+  const chain = evaluateChain(STORED_XSS_TAKEOVER, signals)
+  return { at: new Date().toISOString(), source, K: c.K, passed: c.passed, total: c.total, realizable: chain.realizable }
+}
+
+function pushHistory(rec: ProjectRecord, source: 'scan' | 'manual') {
+  rec.history = [...(rec.history || []), snapshot(rec, source)].slice(-HISTORY_LIMIT)
 }
 
 function load(): ProjectRecord[] {
@@ -37,13 +60,43 @@ export function getProjects(): ProjectRecord[] {
 }
 
 // Upsert результату сканування за slug.
+// Сканер не знає стану ручних точок (1, 2, 4), тому їх статус, зафіксований
+// відповідальним у дашборді, зберігається між сканами; історія доповнюється.
 export function upsertProject(report: ProjectRecord): ProjectRecord[] {
   const data = load()
   const i = data.findIndex((p) => p.slug === report.slug)
-  if (i >= 0) data[i] = { ...data[i], ...report }
-  else data.push(report)
+  const prev = i >= 0 ? data[i] : undefined
+  const states = report.states.map((st) => {
+    if (st.mode !== 'manual') return st
+    const old = prev?.states.find((o) => o.code === st.code)
+    return old ? { ...st, implemented: old.implemented, passed: old.passed } : st
+  })
+  const rec: ProjectRecord = { ...(prev || {}), ...report, states, history: prev?.history || [] }
+  pushHistory(rec, 'scan')
+  if (i >= 0) data[i] = rec
+  else data.push(rec)
   save(data)
   return data
+}
+
+// Фіксація статусу ручної контрольної точки відповідальним.
+// status: 'none' — не впроваджено; 'pass' — впроваджено й пройдено; 'fail' — впроваджено, не пройдено.
+export function setCheckpoint(slug: string, code: string, status: 'none' | 'pass' | 'fail'): { ok: boolean; reason?: string } {
+  const data = load()
+  const rec = data.find((p) => p.slug === slug)
+  if (!rec) return { ok: false, reason: 'project not found' }
+  const st = rec.states.find((s) => s.code === code)
+  if (!st) return { ok: false, reason: 'checkpoint not found' }
+  if (st.mode !== 'manual') return { ok: false, reason: 'checkpoint is not manual' }
+  st.implemented = status !== 'none'
+  st.passed = status === 'pass'
+  pushHistory(rec, 'manual')
+  save(data)
+  return { ok: true }
+}
+
+export function getProject(slug: string): ProjectRecord | undefined {
+  return load().find((p) => p.slug === slug)
 }
 
 // Шаблон 7 контрольних точок для нового (ще не сканованого) проєкту.
@@ -85,6 +138,7 @@ export function addProject(input: { slug?: string; name: string; stack?: string 
     signalsJson: '{}',
     states: blankStates(),
     findings: [],
+    history: [],
   })
   save(data)
   return { data, slug }

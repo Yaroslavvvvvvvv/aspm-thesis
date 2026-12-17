@@ -44,31 +44,32 @@ if (has('semgrep')) {
     if (l2) { signals.unsafe_sink = true; findings.push({ tool: 'semgrep', signal: 'l2', severity: 'high', count: l2 }) }
     else signals.unsafe_sink = false
     if (l4) { signals.token_in_js_storage = true; findings.push({ tool: 'semgrep', signal: 'l4', severity: 'medium', count: l4 }) }
+    else signals.token_in_js_storage = false
     if (evals) findings.push({ tool: 'semgrep', signal: 'eval', severity: 'high', count: evals })
     log.push(`semgrep: l2=${l2} l4=${l4} eval=${evals}`)
   } catch (e) { log.push('semgrep: помилка — пропущено') }
 } else log.push('semgrep: не встановлено — пропущено (brew install semgrep)')
 
 // ---- SCA: npm audit (production) ----
+// npm audit завершується ненульовим кодом щоразу, коли знаходить вразливості,
+// тому звіт читається і зі звичайного виводу, і з виводу помилки.
 let criticalDeps = 0, highDeps = 0
+function applyAudit(json) {
+  const v = JSON.parse(json || '{}').metadata?.vulnerabilities || {}
+  criticalDeps = v.critical || 0; highDeps = v.high || 0
+  if (criticalDeps) findings.push({ tool: 'npm-audit', signal: 'dep', severity: 'critical', count: criticalDeps })
+  if (highDeps) findings.push({ tool: 'npm-audit', signal: 'dep', severity: 'high', count: highDeps })
+  log.push(`npm audit (prod): critical=${criticalDeps} high=${highDeps}`)
+}
 if (existsSync(`${path}/package.json`)) {
   try {
     const lockFlag = existsSync(`${path}/package-lock.json`) ? '--package-lock-only' : ''
     if (!lockFlag) sh(`cd "${path}" && npm install --package-lock-only --no-audit --no-fund`, { stdio: 'ignore' })
-    const out = sh(`cd "${path}" && npm audit --omit=dev ${lockFlag} --json`)
-    const v = JSON.parse(out).metadata?.vulnerabilities || {}
-    criticalDeps = v.critical || 0; highDeps = v.high || 0
-    if (criticalDeps) findings.push({ tool: 'npm-audit', signal: 'dep', severity: 'critical', count: criticalDeps })
-    if (highDeps) findings.push({ tool: 'npm-audit', signal: 'dep', severity: 'high', count: highDeps })
-    log.push(`npm audit (prod): critical=${criticalDeps} high=${highDeps}`)
-  } catch (e) {
-    try {
-      const v = JSON.parse(e.stdout || '{}').metadata?.vulnerabilities || {}
-      criticalDeps = v.critical || 0; highDeps = v.high || 0
-      if (criticalDeps) findings.push({ tool: 'npm-audit', signal: 'dep', severity: 'critical', count: criticalDeps })
-      log.push(`npm audit (prod): critical=${criticalDeps} high=${highDeps}`)
-    } catch { log.push('npm audit: помилка — пропущено') }
-  }
+    let out
+    try { out = sh(`cd "${path}" && npm audit --omit=dev ${lockFlag} --json`) }
+    catch (e) { out = e.stdout }
+    applyAudit(out)
+  } catch { log.push('npm audit: помилка — пропущено') }
 } else log.push('npm audit: немає package.json — пропущено')
 
 // ---- Secret scanning: gitleaks ----
